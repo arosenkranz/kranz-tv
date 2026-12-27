@@ -20,6 +20,7 @@ import {
   trackImportComplete,
   trackGuideToggle,
   trackKeyboardShortcut,
+  trackChannelNotFound,
   trackShareChannel,
   trackExportChannels,
   trackImportJson,
@@ -111,6 +112,15 @@ describe('trackImportComplete', () => {
       success: false,
       video_count: 0,
       channel_name: 'Bad Playlist',
+    })
+  })
+})
+
+describe('trackChannelNotFound', () => {
+  it('emits channel_not_found with the requested id', () => {
+    trackChannelNotFound('nature')
+    expect(mockAddAction).toHaveBeenCalledWith('channel_not_found', {
+      channel_id: 'nature',
     })
   })
 })

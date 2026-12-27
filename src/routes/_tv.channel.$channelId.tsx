@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
+  trackChannelNotFound,
   trackChannelSwitch,
   trackKeyboardShortcut,
   trackShareChannel,
@@ -23,6 +24,7 @@ import { useKeyboardControls } from '~/hooks/use-keyboard-controls'
 import { useTvLayout } from '~/routes/_tv'
 import { TvPlayer } from '~/components/tv-player'
 import { MusicChannelView } from '~/components/music-channel-view'
+import { NoSignal } from '~/components/no-signal'
 import { SignalLost } from '~/components/signal-lost'
 import { MobileView } from '~/components/mobile/mobile-view'
 import { channelToPreset } from '~/lib/import/schema'
@@ -39,7 +41,7 @@ export const Route = createFileRoute('/_tv/channel/$channelId')({
 })
 
 // ---------------------------------------------------------------------------
-// Mock channel fallback — used when no YouTube API key is configured
+// Mock channel fallback — used when the YouTube quota is exhausted
 // ---------------------------------------------------------------------------
 
 function buildMockChannel(channelId: string): Channel {
@@ -166,6 +168,11 @@ export function ChannelView() {
       ? mapChannel
       : fetchedChannel
 
+  // Id the resolve effect confirmed doesn't exist. Compared against channelId at
+  // render so navigating to a custom channel never flashes NoSignal in the
+  // frame before that effect has looked it up.
+  const [unknownChannelId, setUnknownChannelId] = useState<string | null>(null)
+
   const [needsInteraction, setNeedsInteraction] = useState(false)
   // Gate rendering until after hydration so isMobile is accurate.
   // Prevents a desktop TvPlayer from briefly mounting on mobile during the
@@ -195,6 +202,9 @@ export function ChannelView() {
   // whose fetch failed non-terminally would be re-triggered by every other
   // channel's load event.
   const priorityFetchedRef = useRef<string | null>(null)
+  // Unknown channel id already reported this visit — same re-run hazard as
+  // above: every loadedChannels change would otherwise report it again.
+  const notFoundReportedRef = useRef<string | null>(null)
 
   const handleRetry = useCallback((): void => {
     if (retrying) return
@@ -268,8 +278,10 @@ export function ChannelView() {
   const handleKeyboardChannelUp = useCallback((): void => {
     setNavigationSource('keyboard')
     const currentIndex = allChannels.findIndex((c) => c.id === channelId)
+    // An unknown channel has index -1; treat it like the first channel so the
+    // preview matches prevChannel(), which wraps to the last one.
     const targetIndex =
-      (currentIndex - 1 + allChannels.length) % allChannels.length
+      currentIndex > 0 ? currentIndex - 1 : allChannels.length - 1
     const targetPreset = allPresets.find(
       (p) => p.id === allChannels[targetIndex]?.id,
     )
@@ -335,6 +347,7 @@ export function ChannelView() {
     setIsLoading(true)
     setLoadError(null)
     setNeedsInteraction(false)
+    setUnknownChannelId(null)
 
     // Custom channel — read from localStorage directly
     if (preset === undefined) {
@@ -346,8 +359,12 @@ export function ChannelView() {
         setFetchedChannel(customChannel)
         setIsLoading(false)
       } else {
-        // Unknown channel ID — show mock so the player doesn't hang blank
-        setFetchedChannel(buildMockChannel(channelId))
+        // Unknown channel ID — nothing to play; the render below shows NoSignal
+        if (notFoundReportedRef.current !== channelId) {
+          notFoundReportedRef.current = channelId
+          trackChannelNotFound(channelId)
+        }
+        setUnknownChannelId(channelId)
         setIsLoading(false)
       }
       return
@@ -617,6 +634,19 @@ export function ChannelView() {
           </div>
         </div>
       </div>
+    )
+  }
+
+  // Unknown channel id — checked before the mobile branch so both layouts get
+  // the same explanation and a way back to a real channel.
+  if (unknownChannelId === channelId) {
+    const fallback = CHANNEL_PRESETS[0]
+    return (
+      <NoSignal
+        fallbackChannelNumber={fallback.number}
+        fallbackChannelName={fallback.name}
+        onTuneFallback={() => handleChannelSelect(fallback.id)}
+      />
     )
   }
 

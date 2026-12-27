@@ -60,6 +60,11 @@ export function trackChannelSwitch(
   })
 }
 
+/** The URL named a channel that is neither a preset nor a stored custom one. */
+export function trackChannelNotFound(channelId: string): void {
+  datadogRum.addAction('channel_not_found', { channel_id: channelId })
+}
+
 export function trackGuideToggle(visible: boolean): void {
   datadogRum.addAction('guide_toggle', { guide_visible: visible })
 }
