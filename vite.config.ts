@@ -50,6 +50,13 @@ const config = defineConfig({
           ? './src/lib/runtime/wait-until.node.ts'
           : './src/lib/runtime/wait-until.cloudflare.ts',
       ),
+      // Same swap for the shared token store (Workers KV vs none on Node).
+      '~/lib/runtime/token-store': path.resolve(
+        __dirname,
+        isNodeTarget
+          ? './src/lib/runtime/token-store.node.ts'
+          : './src/lib/runtime/token-store.cloudflare.ts',
+      ),
       '~': path.resolve(__dirname, './src'),
     },
   },

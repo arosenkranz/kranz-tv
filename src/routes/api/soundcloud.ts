@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { withProxyMetrics } from '~/lib/datadog/proxy-metrics'
+import { soundCloudTokens } from '~/lib/sources/soundcloud/access-token'
 import { isSoundCloudUrl } from '~/lib/sources/soundcloud/parser'
 
 // ---------------------------------------------------------------------------
@@ -15,82 +16,14 @@ import { isSoundCloudUrl } from '~/lib/sources/soundcloud/parser'
 // We use the Client Credentials grant: exchange { client_id, client_secret }
 // for a short-lived access token (~1h), then send it as
 //   Authorization: OAuth <access_token>
-// on subsequent calls. The token is cached in module scope and refreshed
-// on demand. Per SC's rate limits this is a critical optimisation —
-// they cap us at 50 token issuances per 12h per app.
+// on subsequent calls. Issuance is capped at 50 per 12h per app, so tokens
+// are cached and shared — see ~/lib/sources/soundcloud/access-token.
 //
 // Docs:  https://developers.soundcloud.com/docs/api/guide
 // Blog:  https://developers.soundcloud.com/blog/security-updates-api/
 
 const SC_API_BASE = 'https://api.soundcloud.com'
-const SC_TOKEN_URL = 'https://secure.soundcloud.com/oauth/token'
 const MAX_TRACKS = 50
-
-// Refresh the token a minute before it actually expires so an in-flight
-// request can't race the expiry boundary.
-const TOKEN_EXPIRY_GRACE_MS = 60_000
-
-interface CachedToken {
-  accessToken: string
-  expiresAtMs: number
-}
-
-let tokenCache: CachedToken | null = null
-let tokenInFlight: Promise<string> | null = null
-
-const TokenResponseSchema = z.object({
-  access_token: z.string(),
-  expires_in: z.number(),
-})
-
-async function fetchAccessToken(
-  clientId: string,
-  clientSecret: string,
-): Promise<string> {
-  const credentials = btoa(`${clientId}:${clientSecret}`)
-  const res = await fetch(SC_TOKEN_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Basic ${credentials}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-      Accept: 'application/json; charset=utf-8',
-    },
-    body: 'grant_type=client_credentials',
-  })
-
-  if (!res.ok) {
-    throw new Error(`SoundCloud token endpoint HTTP ${res.status}`)
-  }
-
-  const raw: unknown = await res.json()
-  const parsed = TokenResponseSchema.safeParse(raw)
-  if (!parsed.success) {
-    throw new Error('SoundCloud token response schema mismatch')
-  }
-
-  const { access_token, expires_in } = parsed.data
-  tokenCache = {
-    accessToken: access_token,
-    expiresAtMs: Date.now() + expires_in * 1_000 - TOKEN_EXPIRY_GRACE_MS,
-  }
-  return access_token
-}
-
-async function getAccessToken(
-  clientId: string,
-  clientSecret: string,
-): Promise<string> {
-  if (tokenCache !== null && tokenCache.expiresAtMs > Date.now()) {
-    return tokenCache.accessToken
-  }
-  // Coalesce concurrent refresh attempts so we don't burn token quota
-  // (SC limits us to 50 token issuances per 12h per app).
-  if (tokenInFlight !== null) return tokenInFlight
-  tokenInFlight = fetchAccessToken(clientId, clientSecret).finally(() => {
-    tokenInFlight = null
-  })
-  return tokenInFlight
-}
 
 // ---------------------------------------------------------------------------
 // SoundCloud playlist response schemas
@@ -193,7 +126,10 @@ async function resolvePlaylist(
     throw new Error('SOUNDCLOUD_CLIENT_SECRET not configured')
   }
 
-  const accessToken = await getAccessToken(clientId, clientSecret)
+  const accessToken = await soundCloudTokens.getToken({
+    clientId,
+    clientSecret,
+  })
 
   const resolveUrl = buildResolveUrl(playlistUrl)
   const res = await fetch(resolveUrl, {
@@ -203,10 +139,10 @@ async function resolvePlaylist(
     },
   })
 
-  // 401 right after a fresh token usually means the cached token went
-  // stale at the edge — drop it so the next request re-acquires.
+  // 401 usually means the cached token went stale — report it so a later
+  // request can replace it.
   if (res.status === 401) {
-    tokenCache = null
+    soundCloudTokens.rejectToken(accessToken)
     throw new Error('SoundCloud API HTTP 401')
   }
   if (res.status === 404) {
