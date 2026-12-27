@@ -32,10 +32,22 @@
       "automerge": false
     },
     {
-      "description": "Automerge devDependency patch/minor once CI is green",
+      "description": "Automerge devDependency patch/minor once CI is green — except packages that shape the deployed build, since merging to main deploys",
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["patch", "minor"],
-      "matchPackageNames": ["!wrangler", "!@tanstack/**", "!react", "!react-dom", "!dd-trace", "!nitro"],
+      "matchPackageNames": [
+        "!wrangler",
+        "!@cloudflare/**",
+        "!vite",
+        "!@vitejs/**",
+        "!vite-tsconfig-paths",
+        "!@tailwindcss/**",
+        "!@tanstack/**",
+        "!react",
+        "!react-dom",
+        "!dd-trace",
+        "!nitro"
+      ],
       "automergeType": "pr",
       "automerge": true
     },
