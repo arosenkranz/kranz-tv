@@ -32,6 +32,7 @@ default. Date: 2026-08-01.
 
 | Helper | Action name | Call site(s) | Why rare |
 | --- | --- | --- | --- |
+| `trackChannelNotFound` | `channel_not_found` | `src/routes/_tv.channel.$channelId.tsx` | Unknown channel URL: removed preset, typo, or someone else's custom channel (added 2026-12-27, after the audit) |
 | `trackGuideToggle` | `guide_toggle` | `src/routes/_tv.tsx:619` | Desktop-only guide open/close toggle |
 | `trackImportStarted` | `import_started` | `src/routes/_tv.tsx:626` | Fires only when import wizard opened |
 | `trackKeyboardShortcut` | `keyboard_shortcut` | `src/routes/_tv.channel.$channelId.tsx:511` | Keyboard-only usage path |

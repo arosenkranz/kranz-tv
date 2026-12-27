@@ -976,8 +976,11 @@ export function TvLayout() {
             toggled as siblings/classNames that never disturb <main>'s identity.
         */}
         {!breakpointResolved ? null : isMobile ? (
-          /* Mobile: ChannelView owns its own layout — just render the outlet */
-          <Outlet />
+          /* Mobile: ChannelView owns its own layout. The wrapper only gives its
+             h-full states (loading, SignalLost, NoSignal) a height to fill. */
+          <div className="h-dvh bg-black">
+            <Outlet />
+          </div>
         ) : (
           <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-black">
             {/* Player row: video <main> (+ info-panel <aside> in three-panel mode).

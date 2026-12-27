@@ -160,18 +160,6 @@ describe('ChannelView', () => {
     vi.clearAllMocks()
   })
 
-  it('displays loading state for nature channel (id from params) when Map is empty', async () => {
-    mockChannelId = 'nature'
-    // Empty Map — layout fetch not yet done
-    mockUseTvLayout.mockReturnValue(makeLayoutValue(new Map()))
-    render(React.createElement(ChannelView))
-    await waitFor(() => {
-      const hasPlayer = mockTvPlayer.mock.calls.length > 0
-      const hasLoading = String(document.body.textContent).includes('TUNING IN')
-      expect(hasPlayer || hasLoading).toBe(true)
-    })
-  })
-
   it('renders TvPlayer for channel nature when in layout Map', async () => {
     mockChannelId = 'nature'
     mockUseTvLayout.mockReturnValue(

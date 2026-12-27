@@ -17,6 +17,7 @@ const {
   mockTvPlayer,
   mockRefetchChannel,
   mockTrackRetry,
+  mockTrackChannelNotFound,
   mockTrackChannelSwitch,
   mockTrackKeyboardShortcut,
   mockTrackShareChannel,
@@ -34,6 +35,7 @@ const {
   mockUseParams: vi.fn(),
   mockRefetchChannel: vi.fn(() => Promise.resolve()),
   mockTrackRetry: vi.fn(),
+  mockTrackChannelNotFound: vi.fn(),
   mockTrackChannelSwitch: vi.fn(),
   mockTrackKeyboardShortcut: vi.fn(),
   mockTrackShareChannel: vi.fn(),
@@ -101,6 +103,7 @@ vi.mock('~/lib/datadog/rum', async (orig) => {
   return {
     ...actual,
     trackScChannelRetry: mockTrackRetry,
+    trackChannelNotFound: mockTrackChannelNotFound,
     trackChannelSwitch: mockTrackChannelSwitch,
     trackKeyboardShortcut: mockTrackKeyboardShortcut,
     trackShareChannel: mockTrackShareChannel,
@@ -277,14 +280,6 @@ describe('ChannelView', () => {
         expect(screen.queryByText('NO SIGNAL')).toBeNull()
       })
     })
-
-    it('falls back to mock for unknown channel id (not in Map, not custom)', async () => {
-      renderChannelView('unknown-channel')
-
-      await waitFor(() => expect(mockTvPlayer).toHaveBeenCalled())
-      const callArgs = mockTvPlayer.mock.calls[0]?.[0] as { channel: Channel }
-      expect(callArgs.channel.id).toBe('unknown-channel')
-    })
   })
 
   describe('quota exhausted fallback', () => {
@@ -310,14 +305,6 @@ describe('ChannelView', () => {
       await waitFor(() => expect(mockTvPlayer).toHaveBeenCalled())
       const callArgs = mockTvPlayer.mock.calls[0]?.[0] as { channel: Channel }
       expect(callArgs.channel.name).toBe('Music Videos')
-    })
-
-    it('falls back to generic name for unknown channel id', async () => {
-      renderChannelView('unknown-channel')
-
-      await waitFor(() => expect(mockTvPlayer).toHaveBeenCalled())
-      const callArgs = mockTvPlayer.mock.calls[0]?.[0] as { channel: Channel }
-      expect(callArgs.channel.name).toBe('Channel')
     })
   })
 
@@ -587,6 +574,55 @@ describe('ChannelView', () => {
       await waitFor(() => expect(mockTvPlayer).toHaveBeenCalled())
       const callArgs = mockTvPlayer.mock.calls[0]?.[0] as { channel: Channel }
       expect(callArgs.channel.id).toBe('from-map')
+    })
+
+    it.each([
+      ['desktop', {}],
+      ['mobile', { isMobile: true }],
+      ['exhausted quota', { isQuotaExhausted: true }],
+    ])('shows NO SIGNAL, never a mock video, for an unknown id (%s)', (_name, overrides) => {
+      const layout = makeLayoutValue(overrides)
+      mockUseTvLayout.mockReturnValue(layout)
+
+      renderChannelView('unknown-channel')
+
+      expect(screen.getByRole('heading', { name: 'NO SIGNAL' })).toBeDefined()
+      expect(mockTvPlayer).not.toHaveBeenCalled()
+      expect(mockMobileView).not.toHaveBeenCalled()
+      expect(layout.registerChannel).not.toHaveBeenCalled()
+    })
+
+    it('tunes to the first preset from the NO SIGNAL button', () => {
+      renderChannelView('unknown-channel')
+
+      fireEvent.click(screen.getByRole('button', { name: /WATCH CH01/ }))
+
+      expect(mockNavigate).toHaveBeenCalledWith({
+        to: '/channel/$channelId',
+        params: { channelId: 'skate' },
+      })
+    })
+
+    it('reports an unknown id once even as other channels finish loading', () => {
+      const { rerender } = renderChannelView('unknown-channel')
+      mockUseTvLayout.mockReturnValue(
+        makeLayoutValue({
+          loadedChannels: new Map([['skate', makeChannel('skate')]]),
+        }),
+      )
+      rerender(<ChannelView />)
+
+      expect(mockTrackChannelNotFound).toHaveBeenCalledOnce()
+      expect(mockTrackChannelNotFound).toHaveBeenCalledWith('unknown-channel')
+    })
+
+    it('does not report a stored custom channel as unknown', () => {
+      mockLoadCustomChannels.mockReturnValue([makeCustomChannel('my-list')])
+
+      renderChannelView('my-list')
+
+      expect(screen.queryByText('NO SIGNAL')).toBeNull()
+      expect(mockTrackChannelNotFound).not.toHaveBeenCalled()
     })
 
     it('triggers a priority fetch once while a preset channel is unresolved', async () => {
