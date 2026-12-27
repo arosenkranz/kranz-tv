@@ -1,6 +1,6 @@
 {
   "name": "kranz-tv",
-  "version": "2.12.1",
+  "version": "2.12.2",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.34.1",
@@ -30,17 +30,17 @@
     "@tanstack/react-router": "1.170.41",
     "@tanstack/react-start": "1.168.60",
     "@tanstack/router-plugin": "1.168.42",
-    "dd-trace": "5.106.0",
+    "dd-trace": "5.142.0",
     "lucide-react": "0.577.0",
     "nitro": "npm:nitro-nightly@3.0.1-20261004-132833-c7bec880",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "tailwindcss": "4.3.3",
-    "zod": "4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.62.5",
-    "@cloudflare/workers-types": "5.20261005.1",
+    "@cloudflare/vite-plugin": "1.72.2",
+    "@cloudflare/workers-types": "5.20261217.1",
     "@datadog/datadog-ci": "5.24.1",
     "@playwright/test": "1.63.0",
     "@resvg/resvg-js": "2.6.2",
@@ -59,18 +59,19 @@
     "eslint": "10.12.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "fake-indexeddb": "6.2.5",
-    "jsdom": "30.1.2",
+    "jsdom": "30.1.3",
     "png-to-ico": "3.0.2",
     "prettier": "3.9.9",
     "typescript": "5.9.3",
     "tsx": "4.23.15",
-    "vite": "8.3.2",
+    "vite": "8.3.8",
     "vite-tsconfig-paths": "6.1.1",
     "vitest": "5.0.3",
-    "wrangler": "4.147.0"
+    "wrangler": "4.171.0"
   },
   "pnpm": {
     "overrides": {
+      "postcss-selector-parser@<6.1.6": "6.1.6",
       "sharp": "0.35.5"
     },
     "onlyBuiltDependencies": [
