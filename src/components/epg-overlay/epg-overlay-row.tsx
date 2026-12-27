@@ -92,6 +92,7 @@ export function EpgOverlayRow({
             <EpgOverlayCell
               key={cellId}
               entry={entry}
+              isMusic={channel.kind === 'music'}
               isCursorRow={isCursorRow}
               windowStart={windowStart}
               windowEnd={windowEnd}

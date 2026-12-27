@@ -5,6 +5,7 @@ import { MONO_FONT } from '~/lib/theme'
 import type {
   Channel,
   SchedulePosition,
+  Track,
   Video,
 } from '~/lib/scheduling/types'
 
@@ -49,6 +50,14 @@ export function MobileNowPlaying({ channel, position }: MobileNowPlayingProps) {
     new Date(position.slotEndTime.getTime() + 1000),
   )
   const nextVideo = nextPosition.item as Video
+
+  const sourceLink =
+    channel.kind === 'music'
+      ? { href: (position.item as Track).embedUrl, label: 'OPEN ON SOUNDCLOUD' }
+      : {
+          href: `https://www.youtube.com/watch?v=${currentVideo.id}`,
+          label: 'YOUTUBE',
+        }
 
   const playlistId =
     channel.kind === 'video' ? (channel).playlistId : null
@@ -124,14 +133,14 @@ export function MobileNowPlaying({ channel, position }: MobileNowPlayingProps) {
       {/* Links */}
       <div className="flex gap-4">
         <a
-          href={`https://www.youtube.com/watch?v=${currentVideo.id}`}
+          href={sourceLink.href}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1 font-mono text-xs tracking-wider underline"
           style={{ color: 'rgba(255,255,255,0.4)', ...mono }}
         >
           <ExternalLink size={12} />
-          YOUTUBE
+          {sourceLink.label}
         </a>
         {playlistId && (
           <a

@@ -1,9 +1,10 @@
 import type { EpgEntry } from '~/lib/scheduling/types'
 import { computeCellLayout } from '~/lib/epg/layout'
-import { getThumbnailUrl } from '~/lib/video-utils'
+import { MediaThumbnail } from '~/components/media-thumbnail'
 
 export interface EpgOverlayCellProps {
   entry: EpgEntry
+  isMusic: boolean
   isCursorRow: boolean
   windowStart: Date
   windowEnd: Date
@@ -14,6 +15,7 @@ export interface EpgOverlayCellProps {
 
 export function EpgOverlayCell({
   entry,
+  isMusic,
   isCursorRow,
   windowStart,
   windowEnd,
@@ -62,12 +64,10 @@ export function EpgOverlayCell({
     >
       {isExpanded ? (
         <span className="flex items-start gap-2">
-          <img
-            src={getThumbnailUrl(entry.video)}
-            alt=""
-            referrerPolicy="no-referrer"
-            className="shrink-0 rounded object-cover"
-            style={{ width: 64, height: 48 }}
+          <MediaThumbnail
+            video={isMusic ? null : entry.video}
+            width={64}
+            height={48}
           />
           <span
             className={`text-sm font-mono leading-tight whitespace-normal ${isPlaying ? 'glow-text text-zinc-100' : 'text-zinc-100'}`}
