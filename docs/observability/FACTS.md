@@ -55,6 +55,10 @@
   - `kranz_tv.server.proxy_request` — count, tags
     `route:soundcloud|youtube`, `status:ok|error`
   - `kranz_tv.server.proxy_ms` — latency distribution, tag `route`
+  - `kranz_tv.server.sc_token` — count, tag `event:kv|issued|issue_error|store_error`
+    (added v2.12.5). SoundCloud caps issuance at 50 per 12h, so watch
+    `issued` + `issue_error` over 12h. `issued` with no `kv` means the
+    `SOUNDCLOUD_TOKEN_KV` binding is missing or failing.
   The Reliability dashboard's Server Metrics section queries these
   (`sum:...proxy_request{*} by {route}.as_count()`, etc.). The old
   `channels_request`/`channels_ms`/`preset_channels` names are retired

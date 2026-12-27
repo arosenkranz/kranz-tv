@@ -7,6 +7,13 @@
   "observability": {
     "enabled": true,
   },
+  // Shares the SoundCloud access token between isolates (issuance is capped).
+  "kv_namespaces": [
+    {
+      "binding": "SOUNDCLOUD_TOKEN_KV",
+      "id": "144c82d7d752480ba7d789250cd29a61",
+    },
+  ],
   // Secret bindings — set via `wrangler secret put YOUTUBE_API_KEY`,
   // `wrangler secret put SOUNDCLOUD_CLIENT_ID`, and
   // `wrangler secret put DD_API_KEY`. Never commit actual values.
