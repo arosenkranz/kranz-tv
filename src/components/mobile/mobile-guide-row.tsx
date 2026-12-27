@@ -2,7 +2,7 @@ import type { ChannelPreset } from '~/lib/channels/types'
 import type { Channel, Video } from '~/lib/scheduling/types'
 import { getSchedulePosition } from '~/lib/scheduling/algorithm'
 import { ChannelBadge } from '~/components/channel-badge'
-import { getThumbnailUrl } from '~/lib/video-utils'
+import { MediaThumbnail } from '~/components/media-thumbnail'
 import { MONO_FONT } from '~/lib/theme'
 
 interface MobileGuideRowProps {
@@ -41,12 +41,12 @@ export function MobileGuideRow({
 
       {/* Thumbnail */}
       {position && (
-        <img
-          src={getThumbnailUrl(position.item as Video)}
-          alt=""
-          referrerPolicy="no-referrer"
-          className="shrink-0 rounded object-cover"
-          style={{ width: 48, height: 36 }}
+        <MediaThumbnail
+          video={
+            loadedChannel?.kind === 'video' ? (position.item as Video) : null
+          }
+          width={48}
+          height={36}
         />
       )}
 
