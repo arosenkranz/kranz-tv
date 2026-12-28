@@ -27,7 +27,7 @@ import { MusicChannelView } from '~/components/music-channel-view'
 import { NoSignal } from '~/components/no-signal'
 import { SignalLost } from '~/components/signal-lost'
 import { MobileView } from '~/components/mobile/mobile-view'
-import { channelToPreset } from '~/lib/import/schema'
+import { buildChannelLineup } from '~/lib/import/schema'
 import type { Channel, Video } from '~/lib/scheduling/types'
 import type { ChannelPreset } from '~/lib/channels/types'
 import { getThumbnailUrl } from '~/lib/video-utils'
@@ -262,7 +262,7 @@ export function ChannelView() {
 
   // All presets (preset + custom) for mobile guide and channel navigation
   const allPresets = useMemo<ChannelPreset[]>(
-    () => [...CHANNEL_PRESETS, ...customChannels.map(channelToPreset)],
+    () => buildChannelLineup(customChannels),
     [customChannels],
   )
 

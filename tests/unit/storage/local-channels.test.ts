@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import type { Channel, MusicChannel } from '~/lib/scheduling/types'
+import { CHANNEL_PRESETS } from '~/lib/channels/presets'
+import { buildChannelLineup } from '~/lib/import/schema'
 import {
   mergeCustomChannels,
   loadCustomChannels,
@@ -232,6 +234,78 @@ describe('revalidateChannel — embedUrl allow-list', () => {
     vi.mocked(localStorage.getItem).mockReturnValue(JSON.stringify([channel]))
     const result = loadCustomChannels()
     expect(result).toHaveLength(0)
+  })
+})
+
+describe('channel number conflicts', () => {
+  const MAX_PRESET = Math.max(...CHANNEL_PRESETS.map((p) => p.number))
+  const custom = (id: string, number: number) =>
+    makeChannel({ id, number, playlistId: `PL${id}` })
+  const numbers = (channels: readonly Channel[]) =>
+    channels.map((c) => [c.id, c.number])
+
+  function loadStored(channels: readonly Channel[]) {
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn(() => JSON.stringify(channels)),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    })
+    return loadCustomChannels()
+  }
+
+  it('renumbers stored channels whose number a preset has claimed', () => {
+    const loaded = loadStored([
+      custom('a', MAX_PRESET),
+      custom('b', MAX_PRESET + 1),
+      custom('c', 1),
+    ])
+    // b is untouched; replacements go after it rather than displacing it.
+    expect(numbers(loaded)).toEqual([
+      ['a', MAX_PRESET + 2],
+      ['b', MAX_PRESET + 1],
+      ['c', MAX_PRESET + 3],
+    ])
+  })
+
+  it('keeps free numbers, including gaps above the presets', () => {
+    const stored = [custom('a', 900), custom('b', MAX_PRESET + 1)]
+    expect(loadStored(stored)).toEqual(stored)
+  })
+
+  it('separates stored channels that share a number, first one keeping it', () => {
+    const loaded = loadStored([custom('a', 900), custom('b', 900)])
+    expect(numbers(loaded)).toEqual([
+      ['a', 900],
+      ['b', 901],
+    ])
+  })
+
+  it('lists channels in number order after renumbering', () => {
+    const lineup = buildChannelLineup(
+      loadStored([custom('a', 1), custom('b', MAX_PRESET + 1)]),
+    )
+    expect(lineup.slice(-2).map((c) => c.id)).toEqual(['b', 'a'])
+    expect(new Set(lineup.map((c) => c.number)).size).toBe(lineup.length)
+  })
+
+  it('gives the same answer on every load', () => {
+    const stored = [custom('a', 1), custom('b', 2)]
+    expect(loadStored(stored)).toEqual(loadStored(stored))
+  })
+
+  it('renumbers imported channels, never the existing ones', () => {
+    const existing = [custom('mine', 900)]
+    const { merged } = mergeCustomChannels(
+      existing,
+      [custom('clash', 900), custom('preset-clash', 1), custom('fine', 950)],
+      PRESET_IDS,
+    )
+    expect(numbers(merged)).toEqual([
+      ['mine', 900],
+      ['clash', 951],
+      ['preset-clash', 952],
+      ['fine', 950],
+    ])
   })
 })
 
