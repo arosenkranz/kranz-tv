@@ -175,6 +175,18 @@ export function channelToPreset(channel: Channel): ChannelPreset {
   }
 }
 
+/**
+ * Every channel a viewer can tune to, in number order — the same order channel
+ * up/down uses (see use-channel-navigation).
+ */
+export function buildChannelLineup(
+  customChannels: readonly Channel[],
+): ChannelPreset[] {
+  return [...CHANNEL_PRESETS, ...customChannels.map(channelToPreset)].sort(
+    (a, b) => a.number - b.number,
+  )
+}
+
 export function isChannelNumberAvailable(
   number: number,
   excludeChannelId: string,
@@ -194,4 +206,30 @@ export function getNextChannelNumber(
   if (customChannels.length === 0) return maxPreset + 1
   const maxCustom = Math.max(...customChannels.map((c) => c.number))
   return Math.max(maxPreset, maxCustom) + 1
+}
+
+/**
+ * Gives every custom channel a number no preset or other custom channel has.
+ * Channels keep their number when it is free; on a clash the earlier channel
+ * keeps it. Replacements go after the highest number in use, so they never
+ * take one a later channel already holds.
+ *
+ * Deterministic, so repeated loads of the same stored channels agree without
+ * writing the result back.
+ */
+export function resolveNumberConflicts(
+  customChannels: readonly Channel[],
+): readonly Channel[] {
+  const taken = new Set(CHANNEL_PRESETS.map((p) => p.number))
+  let next = getNextChannelNumber(customChannels)
+
+  return customChannels.map((channel) => {
+    if (!taken.has(channel.number)) {
+      taken.add(channel.number)
+      return channel
+    }
+    const renumbered = { ...channel, number: next }
+    next += 1
+    return renumbered
+  })
 }

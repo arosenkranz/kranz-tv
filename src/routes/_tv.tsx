@@ -47,7 +47,7 @@ import {
   useScWidget,
 } from '~/lib/sources/soundcloud/sc-widget-context'
 import { BootScreen } from '~/components/boot-screen'
-import { channelToPreset } from '~/lib/import/schema'
+import { buildChannelLineup } from '~/lib/import/schema'
 import { getSchedulePosition } from '~/lib/scheduling/algorithm'
 import { shouldApplyImmediately } from '~/lib/channels/revalidation'
 import {
@@ -776,7 +776,7 @@ export function TvLayout() {
 
   // Merge preset + custom channels for the guide
   const allPresets: ChannelPreset[] = useMemo(
-    () => [...CHANNEL_PRESETS, ...customChannels.map(channelToPreset)],
+    () => buildChannelLineup(customChannels),
     [customChannels],
   )
 

@@ -1,5 +1,9 @@
 import type { Channel } from '~/lib/scheduling/types'
-import { ChannelArraySchema, isSoundCloudUrl } from '~/lib/import/schema'
+import {
+  ChannelArraySchema,
+  isSoundCloudUrl,
+  resolveNumberConflicts,
+} from '~/lib/import/schema'
 import { CHANNEL_PRESETS } from '~/lib/channels/presets'
 
 const CUSTOM_CHANNELS_KEY = 'kranz-tv:custom-channels'
@@ -63,9 +67,11 @@ export function loadCustomChannels(): readonly Channel[] {
     const result = ChannelArraySchema.safeParse(parsed)
     if (!result.success) return []
 
-    return result.data
+    const valid = result.data
       .map(revalidateChannel)
       .filter((c): c is Channel => c !== null)
+    // Presets added since these were saved may have claimed their numbers.
+    return resolveNumberConflicts(valid)
   } catch {
     return []
   }
@@ -81,7 +87,8 @@ export interface MergeResult {
  * Merges incoming channels into existing ones.
  * Deduplication is by dedupKey (playlistId for video, sourceUrl for music).
  * Incoming channels whose id collides with a preset id are re-slugged to
- * `{id}-imported` to avoid shadowing preset channels.
+ * `{id}-imported` to avoid shadowing preset channels, and channels whose number
+ * is taken get the next free one.
  * Returns a new array — never mutates the existing array.
  */
 export function mergeCustomChannels(
@@ -115,7 +122,7 @@ export function mergeCustomChannels(
   }
 
   return {
-    merged: [...existing, ...toAdd],
+    merged: resolveNumberConflicts([...existing, ...toAdd]),
     importedCount,
     skippedCount,
   }
